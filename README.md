@@ -10,7 +10,7 @@ Use USB-C display glasses with a Switch, no dock needed. Plug the glasses into t
 
 ## Before you try it
 
-I've only tested this on **one setup**: firmware 23.0.1, Atmosphere 1.12.1, emuMMC, one pair of glasses. It may or may not work on yours. Lite and OLED are untested (I don't expect the Lite to work, it has no docked video output).
+I've only tested this on **one setup**: firmware 23.0.1, Atmosphere 1.12.1, emuMMC, one pair of glasses. It may or may not work on yours. OLED is untested. **The Switch Lite won't work**: it has no video output at all.
 
 It runs at boot and messes with display output and sleep, so a bug can freeze the console or leave you with a black screen. Back up your SD card first and have a look at [if something breaks](#if-something-breaks). This isn't affiliated with Nintendo and comes with no warranty.
 
