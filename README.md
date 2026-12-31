@@ -8,7 +8,7 @@ Use USB-C display glasses or a portable USB-C monitor with a Switch, no dock nee
 
 ## Before you try it
 
-**2.0.1 hasn't been confirmed on a real console yet.** It builds and passes a simulated console on a PC. The earlier 1.0.0 was developed on one setup: firmware 23.0.1, Atmosphere 1.12.1, emuMMC, one pair of glasses.
+Display output in 2.0.1 works on my console, but that's **one setup**: firmware 23.0.1, Atmosphere 1.12.1, emuMMC, one pair of glasses. Sleep, docks, chargers and other displays have mostly been tried only against a simulated console on a PC.
 
 It runs at boot and messes with display output and sleep, so a bug can freeze the console or leave you with a black screen. Back up your SD card first and have a look at [if something breaks](#if-something-breaks). This isn't affiliated with Nintendo and comes with no warranty.
 

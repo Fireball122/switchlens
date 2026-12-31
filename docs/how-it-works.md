@@ -1,7 +1,7 @@
 # How Switchlens works
 
 Everything below is what the code does. Measurements come from version 1.0.0 on one console (firmware 23.0.1,
-Atmosphere 1.12.1). The 2.x changes were only run against the simulated console in `tests/`; behaviour taken from
+Atmosphere 1.12.1). Display output in 2.0.1 also works on that console; the other 2.x changes were only run against the simulated console in `tests/`; behaviour taken from
 documentation or the Linux `bm92txx` driver is marked **[from docs]**, and other unmeasured claims **[inference]**.
 
 ## Components
