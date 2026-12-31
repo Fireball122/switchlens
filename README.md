@@ -1,102 +1,71 @@
-<div align="center">
-  <h1>Switchlens</h1>
-  <p>DisplayPort AR glasses on the Nintendo Switch's own USB-C port. No dock, no adapter.</p>
-  <p>
-    <img src="https://img.shields.io/badge/platform-Nintendo%20Switch-6B7280?style=flat-square" alt="Platform: Nintendo Switch">
-    <img src="https://img.shields.io/badge/firmware-23.0.1%20%C2%B7%20Atmosphere%201.12.1-6B7280?style=flat-square" alt="Tested with firmware 23.0.1 and Atmosphere 1.12.1">
-    <img src="https://img.shields.io/badge/status-experimental-E0A23C?style=flat-square" alt="Status: experimental">
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--2.0--or--later-6B7280?style=flat-square" alt="License: GPL-2.0-or-later"></a>
-  </p>
-</div>
+# Switchlens
 
-<p align="center">
-  <img src="docs/media/demo.gif" width="860" alt="Switchlens turning AR Display on: the console's BM92T36 negotiates DisplayPort Alt Mode and the picture moves to the AR glasses; turning it off returns the picture to the console">
-</p>
+Use USB-C display glasses with a Switch, no dock needed. Plug the glasses into the console's own port, flip a switch in the overlay menu, and the picture moves to the glasses. Unplug and it comes back.
 
-Switchlens is an [Atmosphere](https://github.com/Atmosphere-NX/Atmosphere) boot2 system module plus a [Tesla](https://github.com/WerWolv/Tesla-Menu)/[Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) overlay. It talks to the console's USB-PD controller (BM92T36), enables DisplayPort Alt Mode, switches the console to docked output, and restores everything when you unplug the glasses.
+![Mock-up: the Switch boots, the Switchlens overlay is opened, AR Display is turned on and the picture moves to the glasses](docs/media/demo.webp)
 
-[Install](#install) · [Use](#use) · [Safe mode](#safe-mode) · [Requirements](#requirements) · [Files](#files-in-switchar_glasses) · [Build from source](#build-from-source) · [How it works](#how-it-works) · [License](#license)
+<sub>That's a mock-up on a stock photo, not a recording of my console. The overlay is redrawn from the real overlay code.</sub>
 
-## Read this first
+**[Download Switchlens-v1.0.0.zip](https://github.com/Fireball122/switchlens/releases/latest/download/Switchlens-v1.0.0.zip)**
 
-- **Experimental. Tested on one setup only:** firmware 23.0.1, Atmosphere 1.12.1, emuMMC, one pair of glasses. Other firmware, Atmosphere versions, glasses, and Switch models (Lite, OLED) are **untested**.
-- **It runs at boot and changes display output and sleep behaviour.** A bug can freeze the console, leave it with a black screen, or make it misbehave on wake. Back up your SD card before installing, and read [Safe mode](#safe-mode) before you start.
-- **Not affiliated with or endorsed by Nintendo.** Provided as-is, without warranty (see [`LICENSE`](LICENSE)).
-- **Gyro is not enabled in this release.** The code has an experimental gyro path that is off by default. Do not set `controller.flag` to `2` or `3`; those values are for development and are not tested.
-- **NFC is not forwarded.** emuiibo (if installed and emulation is on) intercepts NFC, so real amiibo may not scan. Turn emuiibo emulation off to test real amiibo.
-- **Joy-Con Support is on by default.** While AR is on, attached Joy-Cons act as one wireless Pro Controller. This changes how controller input reaches games; turn it off in the overlay if you see problems.
+## Before you try it
 
-## Features
+I've only tested this on **one setup**: firmware 23.0.1, Atmosphere 1.12.1, emuMMC, one pair of glasses. It may or may not work on yours. Lite and OLED are untested (I don't expect the Lite to work, it has no docked video output).
 
-- **DisplayPort Alt Mode on the console's USB-C port.** Plug in, turn AR on, and the picture moves to the glasses.
-- **Clean revert.** Unplug and the console returns to its own screen. Replug and AR comes back.
-- **Sleep and wake handling.** The module stays out of the way during the sleep transition and re-engages after wake.
-- **Joy-Cons keep working while AR is on**, presented to games as a wireless Pro Controller (this is what makes Mario Kart 8 Deluxe work).
-- **Overlay status card:** service state, USB-C state, Joy-Con state, and two switches (AR Display, Joy-Con Support).
-
-## Requirements
-
-- Nintendo Switch with [Atmosphere](https://github.com/Atmosphere-NX/Atmosphere) (tested 1.12.1) and firmware 23.0.1.
-- A Tesla-compatible overlay loader: [nx-ovlloader](https://github.com/ppkantorski/nx-ovlloader) plus Tesla Menu or Ultrahand, installed separately. See the [ConsoleMods overlay guide](https://consolemods.org/wiki/Switch:Overlay_Apps).
-- AR glasses that accept DisplayPort over USB-C.
+It runs at boot and messes with display output and sleep, so a bug can freeze the console or leave you with a black screen. Back up your SD card first and have a look at [if something breaks](#if-something-breaks). This isn't affiliated with Nintendo and comes with no warranty.
 
 ## Install
 
-1. Download `Switchlens-v1.0.0.zip` from [Releases](https://github.com/Fireball122/switchlens/releases). Back up your SD card.
-2. Extract it. You get two folders: `atmosphere/` and `switch/`.
-3. Copy both folders to the **root** of the SD card, merging with what is already there.
-4. Put the SD card back in the Switch and boot it.
-5. Open the overlay menu, choose **Switchlens**, plug in the glasses, then turn on **AR Display**.
+You need a Switch running [Atmosphere](https://github.com/Atmosphere-NX/Atmosphere) with an overlay menu already set up ([nx-ovlloader](https://github.com/ppkantorski/nx-ovlloader) plus Tesla Menu or [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay), [guide here](https://consolemods.org/wiki/Switch:Overlay_Apps)), and glasses that take DisplayPort over USB-C.
 
-What you should see:
+1. Download the zip and extract it.
+2. Drag the `atmosphere` and `switch` folders onto the root of your SD card. Say yes to merging.
+3. Put the card back and boot.
 
-- The status card shows the service as running within a few seconds of boot.
-- After plugging in the glasses and turning on AR Display, the USB-C row changes to connected and the picture moves to the glasses.
-- Unplugging returns the picture to the console.
+That's it, everything lands where it needs to be.
 
-The first boot creates `switch/ar_glasses/` and writes `log.txt`.
+On a Mac, be careful: Finder likes to *replace* folders instead of merging them, which would wipe your existing `atmosphere` folder. Hold Option while dropping and choose Merge.
 
-## Use
+## Using it
 
-- **AR Display:** on or off. Off gives the screen back to the console but leaves the glasses connected.
-- **Joy-Con Support:** on by default. Off stops the virtual Pro Controller and returns Joy-Con input to the console.
+1. Open your overlay menu (usually L + D-pad down + right stick click) and pick **Switchlens**.
+2. Plug in the glasses. The card at the top should say they're connected.
+3. Turn on **AR Display**.
 
-## Safe mode
+**Joy-Con Support** is on by default. While AR is on, Joy-Cons on the rails show up as one wireless Pro Controller, which is what gets Mario Kart 8 Deluxe working. Turn it off if it causes trouble.
 
-- **Disable the module:** rename `atmosphere/contents/420000000007E51C/flags/boot2.flag` to `boot2.flag.disabled`, then reboot.
-- **Skip sleep handling:** create an empty file `switch/ar_glasses/no_psc.flag`, then reboot.
-- **Remove:** delete `atmosphere/contents/420000000007E51C/`, `switch/.overlays/switchlens.ovl`, and `switch/ar_glasses/`.
+Sleep and wake work: it gets out of the way while the console sleeps and reconnects afterwards.
 
-If the console freezes at boot, boot into safe mode (or edit the SD card on a PC) and disable the module as above.
+## Things that don't work (yet)
 
-## Files in `switch/ar_glasses/`
+- No gyro.
+- No Joy-Con NFC while Joy-Con Support is on. If real amiibo won't scan, also check whether emuiibo emulation is on, since it grabs all NFC.
+- If you unplug the glasses and plug in a charger, it can mistake the charger for the glasses and keep retrying for a bit.
+- Handing the screen back after a wake can fail. Reboot if the console screen stays black.
 
-| File | Meaning |
-| --- | --- |
-| `active.flag` | `1` AR wanted, `0` off. Written by the overlay. |
-| `controller.flag` | `0` off, `1` Joy-Cons as Pro Controller (default when missing). `2`/`3` are experimental gyro values; do not use. |
-| `state.bin` | Live status for the overlay (see the docs). |
-| `log.txt`, `log_prev.txt` | Current and previous boot logs. |
-| `no_psc.flag` | Optional: disables sleep handling. |
+## If something breaks
 
-## Reporting problems
+- **Turn the module off:** on a PC, rename `atmosphere/contents/420000000007E51C/flags/boot2.flag` to `boot2.flag.disabled`.
+- **Freezes on wake:** make an empty file called `switch/ar_glasses/no_psc.flag` and reboot.
+- **Remove it:** delete `atmosphere/contents/420000000007E51C/`, `switch/.overlays/switchlens.ovl` and `switch/ar_glasses/`.
 
-Please include: firmware and Atmosphere version, Switch model, glasses model, what you did, what happened, and `switch/ar_glasses/log.txt` and `log_prev.txt`. Also include any new files in `atmosphere/fatal_reports/` or `atmosphere/crash_reports/` made around the time of the problem. Open an issue on this repository.
+If you [open an issue](https://github.com/Fireball122/switchlens/issues), tell me your firmware, Atmosphere version, Switch model and glasses, and attach `switch/ar_glasses/log.txt` and `log_prev.txt` (plus anything new in `atmosphere/fatal_reports/` or `crash_reports/`).
 
-## Build from source
+## Building it yourself
 
-Needs devkitPro (devkitA64, libnx, switch-tools), Python 3, and for the overlay [libtesla](https://github.com/WerWolv/libtesla).
+You need devkitPro (devkitA64, libnx, switch-tools), Python 3 and [libtesla](https://github.com/WerWolv/libtesla).
 
-```bash
-python build.py all --libtesla /path/to/libtesla     # or: sysmodule | overlay
+```
+python build.py all --libtesla /path/to/libtesla
+python build.py zip
 ```
 
-Output goes to `dist/` in SD-card layout. `DEVKITPRO` selects the toolchain (defaults to `C:\devkitPro` on Windows, `/opt/devkitpro` elsewhere). Source for the standalone probes used during research is in `probes/`.
+The download is the build that has been run on real hardware. The source on `main` is a bit newer: it has an unfinished gyro path that's switched off, so leave `controller.flag` at `0` or `1`.
 
-## How it works
+How the USB-C trick works is written up in [docs/how-it-works.md](docs/how-it-works.md). The `probes/` folder is the throwaway code I used to figure it out.
 
-See [`docs/how-it-works.md`](docs/how-it-works.md).
+## Credits
 
-## License
+Built on [libnx](https://github.com/switchbrew/libnx), [libtesla](https://github.com/WerWolv/libtesla), Atmosphere and the Switchbrew docs. Switch photo in the mock-up is [from Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Nintendo_Switch_with_purple_and_orange_Joy-Cons.jpg) (CC0).
 
-GPL-2.0-or-later, see [`LICENSE`](LICENSE). The overlay links [libtesla](https://github.com/WerWolv/libtesla) (GPL-2.0-or-later). Built on [libnx](https://github.com/switchbrew/libnx) (ISC), Atmosphere, and the Switchbrew documentation.
+GPL-2.0-or-later, see [LICENSE](LICENSE).

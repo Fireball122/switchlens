@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
 """Build Switchlens without make (Windows, Linux, macOS).
 
-usage: python build.py [sysmodule|overlay|all] [--libtesla PATH] [--out DIR]
+usage: python build.py [sysmodule|overlay|all|zip] [--libtesla PATH] [--out DIR]
 
 Needs devkitPro (devkitA64 + libnx + switch-tools) and, for the overlay, libtesla
 (https://github.com/WerWolv/libtesla). Set DEVKITPRO, or install to the default location.
 Output (default ./dist) is laid out like the SD card root:
   dist/atmosphere/contents/420000000007E51C/{exefs.nsp,toolbox.json,flags/boot2.flag}
   dist/switch/.overlays/switchlens.ovl
+`zip` packs an existing --out into build/Switchlens-v<version>.zip for release (no devkitPro needed).
 """
-import argparse, os, shutil, subprocess, sys
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXE = '.exe' if os.name == 'nt' else ''
@@ -17,10 +24,34 @@ TID = '420000000007E51C'
 ARCH = ['-march=armv8-a+crc+crypto', '-mtune=cortex-a57', '-mtp=soft', '-fPIE']
 
 ap = argparse.ArgumentParser()
-ap.add_argument('target', nargs='?', default='all', choices=['sysmodule', 'overlay', 'all'])
+ap.add_argument('target', nargs='?', default='all', choices=['sysmodule', 'overlay', 'all', 'zip'])
 ap.add_argument('--libtesla', help='libtesla checkout (directory containing include/tesla.hpp); default $DEVKITPRO/libtesla')
 ap.add_argument('--out', default=os.path.join(HERE, 'dist'))
 a = ap.parse_args()
+
+def package():
+    # The zip holds only SD-card paths, so extracting it onto the card root is the whole install.
+    with open(os.path.join(HERE, 'sysmodule', 'toolbox.json')) as f:
+        version = json.load(f)['version']
+    files = [os.path.join('atmosphere', 'contents', TID, 'exefs.nsp'),
+             os.path.join('atmosphere', 'contents', TID, 'toolbox.json'),
+             os.path.join('atmosphere', 'contents', TID, 'flags', 'boot2.flag'),
+             os.path.join('switch', '.overlays', 'switchlens.ovl')]
+    for rel in files:
+        if not os.path.isfile(os.path.join(a.out, rel)):
+            sys.exit('%s is missing from %s (build first)' % (rel, a.out))
+    os.makedirs(os.path.join(HERE, 'build'), exist_ok=True)
+    name = os.path.join(HERE, 'build', 'Switchlens-v%s.zip' % version)
+    with zipfile.ZipFile(name, 'w', zipfile.ZIP_DEFLATED) as z:
+        for rel in files:
+            z.write(os.path.join(a.out, rel), rel)
+        z.write(os.path.join(HERE, 'LICENSE'), 'switch/ar_glasses/LICENSE.txt')
+    print('done ->', name)
+
+
+if a.target == 'zip':
+    package()
+    sys.exit()
 
 DK = os.environ.get('DEVKITPRO') or (r'C:\devkitPro' if os.name == 'nt' else '/opt/devkitpro')
 if not os.path.isdir(DK):
