@@ -6,7 +6,7 @@ usage: python build.py [sysmodule|overlay|all|zip] [--libtesla PATH] [--out DIR]
 Needs devkitPro (devkitA64 + libnx + switch-tools) and, for the overlay, libtesla
 (https://github.com/WerWolv/libtesla). Set DEVKITPRO, or install to the default location.
 Output (default ./dist) is laid out like the SD card root:
-  dist/atmosphere/contents/420000000007E51C/{exefs.nsp,toolbox.json,flags/boot2.flag}
+  dist/atmosphere/contents/420000000007E51D/{exefs.nsp,toolbox.json,flags/boot2.flag}
   dist/switch/.overlays/switchlens.ovl
 `zip` packs an existing --out into build/Switchlens-v<version>.zip for release (no devkitPro needed).
 """
@@ -20,7 +20,7 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXE = '.exe' if os.name == 'nt' else ''
-TID = '420000000007E51C'
+TID = '420000000007E51D'
 ARCH = ['-march=armv8-a+crc+crypto', '-mtune=cortex-a57', '-mtp=soft', '-fPIE']
 
 ap = argparse.ArgumentParser()
@@ -31,7 +31,7 @@ a = ap.parse_args()
 
 def package():
     # The zip holds only SD-card paths, so extracting it onto the card root is the whole install.
-    with open(os.path.join(HERE, 'sysmodule', 'toolbox.json')) as f:
+    with open(os.path.join(HERE, 'sysmodule', 'toolbox.json'), encoding='utf-8') as f:
         version = json.load(f)['version']
     files = [os.path.join('atmosphere', 'contents', TID, 'exefs.nsp'),
              os.path.join('atmosphere', 'contents', TID, 'toolbox.json'),
@@ -45,7 +45,7 @@ def package():
     with zipfile.ZipFile(name, 'w', zipfile.ZIP_DEFLATED) as z:
         for rel in files:
             z.write(os.path.join(a.out, rel), rel)
-        z.write(os.path.join(HERE, 'LICENSE'), 'switch/ar_glasses/LICENSE.txt')
+        z.write(os.path.join(HERE, 'LICENSE'), 'switch/switchlens/LICENSE.txt')
     print('done ->', name)
 
 
@@ -63,6 +63,9 @@ env = os.environ.copy()
 env['DEVKITPRO'] = DK
 env['PATH'] = os.path.join(DK, 'devkitA64', 'bin') + os.pathsep + TOOLS + os.pathsep + env['PATH']
 BUILD = os.path.join(HERE, 'build')
+COMMON = os.path.join(HERE, 'common')
+with open(os.path.join(HERE, 'sysmodule', 'toolbox.json'), encoding='utf-8') as f:
+    VERSION = json.load(f)['version']  # the one place the version is set
 os.makedirs(BUILD, exist_ok=True)
 
 
@@ -73,13 +76,17 @@ def run(cmd, cwd=HERE):
 
 def build_sysmodule():
     src = os.path.join(HERE, 'sysmodule')
-    obj, elf = os.path.join(BUILD, 'sys.o'), os.path.join(BUILD, 'sys.elf')
+    elf = os.path.join(BUILD, 'sys.elf')
     nso, npdm = os.path.join(BUILD, 'main'), os.path.join(BUILD, 'main.npdm')
-    run([GXX, '-std=c++17', '-O2', '-Wall', *ARCH, '-ffunction-sections', '-fdata-sections',
-         '-I' + os.path.join(LIBNX, 'include'), '-c', os.path.join(src, 'source', 'main.cpp'), '-o', obj])
+    objs = []
+    for name in ('main', 'console', 'pd_chip', 'power', 'util', 'vpad'):
+        objs.append(os.path.join(BUILD, 'sys_%s.o' % name))
+        run([GXX, '-std=c++17', '-O2', '-Wall', '-Wextra', *ARCH, '-ffunction-sections', '-fdata-sections',
+             '-fno-exceptions', '-fno-rtti', '-DSWITCHLENS_VERSION="%s"' % VERSION, '-I' + COMMON,
+             '-isystem', os.path.join(LIBNX, 'include'), '-c', os.path.join(src, 'source', name + '.cpp'), '-o', objs[-1]])
     # -lnx must come after the objects or archive members (i2c, psc, ...) are not pulled in.
     run([GXX, *ARCH, '-specs=' + os.path.join(LIBNX, 'switch.specs'), '-Wl,--gc-sections',
-         '-o', elf, obj, '-L' + os.path.join(LIBNX, 'lib'), '-lnx'])
+         '-o', elf, *objs, '-L' + os.path.join(LIBNX, 'lib'), '-lnx'])
     run([os.path.join(TOOLS, 'elf2nso' + EXE), elf, nso])
     run([os.path.join(TOOLS, 'npdmtool' + EXE), os.path.join(src, 'config.json'), npdm])
     stage = os.path.join(BUILD, 'exefs')
@@ -103,9 +110,9 @@ def build_overlay():
     ovl = os.path.join(a.out, 'switch', '.overlays', 'switchlens.ovl')
     os.makedirs(os.path.dirname(ovl), exist_ok=True)
     # The embedded NACP is what makes Tesla/Ultrahand list the overlay.
-    run([os.path.join(TOOLS, 'nacptool' + EXE), '--create', 'Switchlens', 'Switchlens', '1.0.0', nacp])
+    run([os.path.join(TOOLS, 'nacptool' + EXE), '--create', 'Switchlens', 'Switchlens', VERSION, nacp])
     run([GXX, '-std=gnu++20', '-Os', '-Wall', *ARCH, '-ffunction-sections', '-fdata-sections', '-D__SWITCH__',
-         '-I' + os.path.join(LIBNX, 'include'), '-I' + os.path.join(tesla, 'include'), '-c', src, '-o', obj])
+         '-DSWITCHLENS_VERSION="%s"' % VERSION, '-I' + COMMON, '-I' + os.path.join(LIBNX, 'include'), '-I' + os.path.join(tesla, 'include'), '-c', src, '-o', obj])
     run([GXX, '-specs=' + os.path.join(LIBNX, 'switch.specs'), *ARCH, '-Wl,--gc-sections',
          '-L' + os.path.join(LIBNX, 'lib'), '-o', elf, obj, '-lnx'])
     run([os.path.join(TOOLS, 'elf2nro' + EXE), elf, ovl, '--nacp=' + nacp])

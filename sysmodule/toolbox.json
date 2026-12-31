@@ -1,6 +1,6 @@
 {
     "name": "Switchlens",
-    "tid": "420000000007E51C",
-    "requires_reboot": false,
-    "version": "1.0.0"
+    "tid": "420000000007E51D",
+    "requires_reboot": true,
+    "version": "2.0.1"
 }

@@ -1,8 +1,8 @@
 {
-    "name": "sys-ar-glasses",
-    "program_id": "0x420000000007E51C",
-    "program_id_range_min": "0x420000000007E51C",
-    "program_id_range_max": "0x420000000007E51C",
+    "name": "switchlens",
+    "program_id": "0x420000000007E51D",
+    "program_id_range_min": "0x420000000007E51D",
+    "program_id_range_max": "0x420000000007E51D",
     "version": "0x0",
     "main_thread_stack_size": "0x4000",
     "main_thread_priority": 32,
