@@ -2,9 +2,9 @@
 
 Use USB-C display glasses with a Switch, no dock needed. Plug the glasses into the console's own port, flip a switch in the overlay menu, and the picture moves to the glasses. Unplug and it comes back.
 
-![Mock-up: the Switch boots, the Switchlens overlay is opened, AR Display is turned on and the picture moves to the glasses](docs/media/demo.webp)
+![Mock-up: on the HOME menu the overlay menu opens, Switchlens is picked and AR Display is turned on](docs/media/demo.webp)
 
-<sub>That's a mock-up on a stock photo, not a recording of my console. The overlay is redrawn from the real overlay code.</sub>
+<sub>A mock-up, not a recording: the overlay is redrawn from the real code over a HOME menu image (© Nintendo).</sub>
 
 **[Download Switchlens-v1.0.0.zip](https://github.com/Fireball122/switchlens/releases/latest/download/Switchlens-v1.0.0.zip)**
 
@@ -66,6 +66,6 @@ How the USB-C trick works is written up in [docs/how-it-works.md](docs/how-it-wo
 
 ## Credits
 
-Built on [libnx](https://github.com/switchbrew/libnx), [libtesla](https://github.com/WerWolv/libtesla), Atmosphere and the Switchbrew docs. Switch photo in the mock-up is [from Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Nintendo_Switch_with_purple_and_orange_Joy-Cons.jpg) (CC0).
+Built on [libnx](https://github.com/switchbrew/libnx), [libtesla](https://github.com/WerWolv/libtesla), Atmosphere and the Switchbrew docs.
 
 GPL-2.0-or-later, see [LICENSE](LICENSE).
